@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { diagLines, onDiag } from '../lib/diag';
 import { toast } from '../store/toast';
 import { useDownloads } from '../store/downloads';
@@ -6,6 +6,7 @@ import { downloadsSupported } from '../platform/download';
 import { formatBytes } from '../components/DownloadBadge';
 import { Link } from 'react-router';
 import { Page } from '../components/Page';
+import { exportLibrary, importLibrary } from '../store/library-backup';
 import { useSettings } from '../store/settings';
 import type { Quality } from '../yt/api';
 
@@ -110,6 +111,69 @@ function Diagnostics() {
   );
 }
 
+function LibraryBackup() {
+  const input = useRef<HTMLInputElement>(null);
+  const [backup, setBackup] = useState<string>();
+  const action = 'block w-full border-b border-sep px-4 py-2.5 text-left text-[17px] text-accent';
+
+  function importText(text: string) {
+    try {
+      importLibrary(text);
+      setBackup(undefined);
+      toast('Library backup imported');
+    } catch {
+      toast('Couldn’t import this 808Soles library backup');
+    }
+  }
+
+  return (
+    <Group title="Library backup" footer="Import adds missing items to your library. Backups include likes, saved collections, followed artists and your playlists.">
+      <input ref={input} type="file" accept=".json,application/json" className="hidden"
+        onChange={async (event) => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = '';
+          if (!file) return;
+          try {
+            if (file.size > 10 * 1024 * 1024) throw new Error('Backup too large');
+            importText(await file.text());
+          } catch {
+            toast('Couldn’t read this backup file');
+          }
+        }} />
+      <button type="button" className={action} onClick={() => {
+        const json = exportLibrary();
+        const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = '808soles-library.json';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      }}>Export backup file</button>
+      <button type="button" className={action} onClick={() => input.current?.click()}>Import backup file</button>
+      <button type="button" className={action} onClick={() => setBackup(backup === undefined ? '' : undefined)}>Copy or paste a backup</button>
+      {backup !== undefined && (
+        <div className="space-y-2 p-4">
+          <textarea aria-label="Library backup text" rows={4} value={backup} onChange={(event) => setBackup(event.target.value)}
+            placeholder="Paste a backup here" className="w-full rounded-lg bg-fill p-2 text-sm" />
+          <div className="flex flex-wrap gap-4 text-sm text-accent">
+            <button type="button" onClick={async () => {
+              const json = exportLibrary();
+              setBackup(json);
+              try {
+                await navigator.clipboard.writeText(json);
+                toast('Backup copied');
+              } catch {
+                toast('Select and copy the backup text');
+              }
+            }}>Copy current library</button>
+            <button type="button" disabled={!backup.trim()} className="disabled:opacity-40" onClick={() => importText(backup)}>Import pasted backup</button>
+          </div>
+        </div>
+      )}
+    </Group>
+  );
+}
+
 export default function Settings() {
   const s = useSettings();
   return (
@@ -136,6 +200,17 @@ export default function Settings() {
         <Toggle label="Autoplay" value={s.autoplay} onChange={(v) => s.set({ autoplay: v })} />
       </Group>
 
+      <Group title="Autoplay language" footer="Match uses song audio metadata and recognizable title scripts. When a language is unclear, automatic playback may stop.">
+        <Choice
+          value={s.autoplayLanguage}
+          onChange={(autoplayLanguage) => s.set({ autoplayLanguage })}
+          options={[
+            { id: 'match', label: 'Match current language' },
+            { id: 'mix', label: 'Mix languages' },
+          ]}
+        />
+      </Group>
+
       <Group title="Audio Quality" footer="High streams the best version YouTube offers (usually Opus around 160 kbps). Lower settings use less data.">
         <Choice<Quality>
           value={s.quality}
@@ -159,6 +234,8 @@ export default function Settings() {
           ]}
         />
       </Group>
+
+      <LibraryBackup />
 
       <Storage />
 
