@@ -8,6 +8,7 @@ export interface Settings {
   normalize: boolean;
   /** Fetch more songs like the last one when the queue runs out. */
   autoplay: boolean;
+  autoplayLanguage: 'match' | 'mix';
   theme: 'system' | 'dark' | 'light';
   set(p: Partial<Omit<Settings, 'set'>>): void;
 }
@@ -19,6 +20,7 @@ export const useSettings = create<Settings>()(
       quality: 'high',
       normalize: true,
       autoplay: true,
+      autoplayLanguage: 'match',
       theme: 'system',
       set: (p) => set(p),
     }),
