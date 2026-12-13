@@ -1,0 +1,32 @@
+name: Verify release dependency updates
+on:
+  push:
+    branches: [ci/multilingual-audit-refresh]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 22
+      - name: Resolve patched versions
+        run: |
+          npm pkg set 'overrides.cross-spawn=^7.1.1' 'overrides.tar=^8.0.2' 'overrides.ws=^8.22.3' 'overrides.@electron/universal.minimatch=^11.0.8' 'overrides.app-builder-lib.minimatch=^11.0.8'
+          npm install --package-lock-only --ignore-scripts --no-audit
+          git diff --check -- package.json package-lock.json
+          git diff --binary -- package.json package-lock.json | gzip -n | base64 -w120 | sed 's/^/LOCKPATCH:/'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+        if: '!cancelled()'
+      - run: npm run build
+      - run: npm audit --audit-level=high
+        if: '!cancelled()'
