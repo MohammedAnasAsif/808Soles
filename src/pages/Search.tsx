@@ -192,7 +192,6 @@ function CardRow({ title, cards }: { title: string; cards: Card[] }) {
 }
 
 function SongList({ title, tracks, limit }: { title?: string; tracks: Track[]; limit?: number }) {
-  const playTracks = usePlayer((s) => s.playTracks);
   const playRadio = usePlayer((s) => s.playRadio);
   if (!tracks.length) return null;
   const shown = limit ? tracks.slice(0, limit) : tracks;
@@ -200,8 +199,8 @@ function SongList({ title, tracks, limit }: { title?: string; tracks: Track[]; l
     <section className="mb-8">
       {title && <ShelfHeader title={title} />}
       <div className="px-gutter md:grid md:grid-cols-2 md:gap-x-6">
-        {shown.map((t, i) => (
-          <TrackRow key={t.id} track={t} onPlay={() => (limit ? playRadio(t) : playTracks(tracks, i, { label: 'Search', radio: true }))} />
+        {shown.map((t) => (
+          <TrackRow key={t.id} track={t} onPlay={() => playRadio(t)} />
         ))}
       </div>
     </section>

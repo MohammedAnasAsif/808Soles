@@ -43,6 +43,7 @@ function slim(t: Track): Track {
     duration: t.duration,
     thumb: t.thumb,
     explicit: t.explicit,
+    language: t.language,
     isVideo: t.isVideo,
   };
 }

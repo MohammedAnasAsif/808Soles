@@ -7,6 +7,7 @@
 import { Innertube, Platform, YTNodes, Constants, UniversalCache } from 'youtubei.js';
 import type { Types } from 'youtubei.js';
 import { platform, platformFetch } from '../platform';
+import { languageCode } from './language';
 import { diag } from '../lib/diag';
 import {
   albumFrom,
@@ -298,6 +299,23 @@ export async function getRadio(videoId: string): Promise<Track[]> {
   const yt = await browse();
   const panel: any = await yt.music.getUpNext(videoId, true);
   return (panel?.contents ?? []).map(trackFromPanel).filter(Boolean) as Track[];
+}
+
+/** Best-effort metadata lookup for tracks without a language in the catalog. */
+export function getAudioLanguage(videoId: string): Promise<string | undefined> {
+  return cached(`audio-language:${videoId}`, async () => {
+    try {
+      const yt = await browse();
+      const response = await yt.actions.execute('/player', { videoId, client: 'YTMUSIC' });
+      const data = response.data as {
+        videoDetails?: { defaultAudioLanguage?: string };
+        microformat?: { playerMicroformatRenderer?: { defaultAudioLanguage?: string } };
+      };
+      return languageCode(data.videoDetails?.defaultAudioLanguage ?? data.microformat?.playerMicroformatRenderer?.defaultAudioLanguage);
+    } catch {
+      return undefined;
+    }
+  });
 }
 
 /** Tracks of a "watch playlist" (album shuffle, artist mix). */

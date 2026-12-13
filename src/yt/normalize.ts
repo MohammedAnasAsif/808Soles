@@ -5,6 +5,7 @@
  * defensive: a missing field gives a missing value, never a crash.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { languageCode } from './language';
 import type { AlbumPage, ArtistPage, ArtistRef, Card, CardKind, PlaylistPage, SearchResults, Shelf, Track } from './types';
 
 type Node = any;
@@ -143,6 +144,7 @@ export function trackFromListItem(it: Node, fallback?: Partial<Track>): Track | 
     duration: duration || undefined,
     thumb: thumbOf(it) ?? fallback?.thumb,
     explicit: isExplicit(it),
+    language: languageCode(it.default_audio_language ?? it.defaultAudioLanguage),
     isVideo: it.item_type === 'video',
   };
 }
@@ -160,6 +162,7 @@ export function trackFromPanel(v: Node): Track | null {
     duration: node.duration?.seconds || undefined,
     thumb: thumbOf(node),
     explicit: isExplicit(node),
+    language: languageCode(node.default_audio_language ?? node.defaultAudioLanguage),
   };
 }
 

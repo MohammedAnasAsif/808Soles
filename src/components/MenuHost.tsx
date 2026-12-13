@@ -79,7 +79,7 @@ export function MenuHost() {
       lib.isLiked(track.id)
         ? { label: 'Unlove', icon: <HeartOff className={ic} />, run: () => lib.toggleLike(track) }
         : { label: 'Love', icon: <Heart className={ic} />, run: () => lib.toggleLike(track) },
-      { label: 'Start Station', icon: <Radio className={ic} />, run: () => player().playRadio(track) },
+      { label: 'Start Station', icon: <Radio className={ic} />, run: () => player().playRadio(track, true) },
     );
     if (downloadsSupported) {
       if (dl.done[track.id]) items.push({ label: 'Remove Download', icon: <Trash2 className={ic} />, run: () => dl.remove(track.id) });

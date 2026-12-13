@@ -157,7 +157,7 @@ describe('player queue', () => {
   });
 
   it('radio tops up the queue near the end', async () => {
-    useSettings.setState({ autoplay: true });
+    useSettings.setState({ autoplay: true, autoplayLanguage: 'mix' });
     usePlayer.getState().playTracks([t('a'), t('b')], 0, { radio: true });
     await settle();
     expect(usePlayer.getState().queue.length).toBe(7);

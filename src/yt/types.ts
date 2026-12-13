@@ -16,6 +16,8 @@ export interface Track {
   /** Square artwork, upscaled. */
   thumb?: string;
   explicit?: boolean;
+  /** BCP 47 audio language, when provided by the catalog. */
+  language?: string;
   /** True for music videos and uploads that aren't "songs". */
   isVideo?: boolean;
 }
