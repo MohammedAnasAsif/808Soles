@@ -327,6 +327,8 @@ export const usePlayer = create<PlayerState>((set, get) => {
     if (state.queue.length - state.index > 3) return Promise.resolve();
     const seed = state.queue.at(-1);
     if (!seed || triedRadio === seed.id) return Promise.resolve();
+    // Wait until a recommendation starts playing before refilling from its tail.
+    if (seed.automatic && !state.queue[state.index]?.automatic) return Promise.resolve();
     const anchor = state.radioSeed ?? seed;
     if (!state.radioSeed) set({ radioSeed: anchor });
     const session = queueSession;
